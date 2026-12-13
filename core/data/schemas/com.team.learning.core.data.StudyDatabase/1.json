@@ -1,0 +1,226 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "d46efe450c0b5fde362aa6e6de16748e",
+    "entities": [
+      {
+        "tableName": "Checkpoint",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`slot` INTEGER NOT NULL, `title` TEXT NOT NULL, `dueAt` INTEGER, `plannedAt` INTEGER NOT NULL, `assignmentId` TEXT, `taskId` TEXT NOT NULL, `version` INTEGER NOT NULL, `submitted` INTEGER NOT NULL, `stage` INTEGER NOT NULL, `round` INTEGER NOT NULL, `session_id` TEXT, `session_offerId` TEXT, `session_itemId` TEXT, `session_mode` TEXT, `session_state` TEXT, `session_step` TEXT, `session_hinted` INTEGER, `session_revealed` INTEGER, `session_draftAnswer` TEXT, `session_explanation` TEXT, PRIMARY KEY(`slot`))",
+        "fields": [
+          {
+            "fieldPath": "slot",
+            "columnName": "slot",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "title",
+            "columnName": "title",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dueAt",
+            "columnName": "dueAt",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "plannedAt",
+            "columnName": "plannedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "assignmentId",
+            "columnName": "assignmentId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "taskId",
+            "columnName": "taskId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "submitted",
+            "columnName": "submitted",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "stage",
+            "columnName": "stage",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "round",
+            "columnName": "round",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "session.id",
+            "columnName": "session_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "session.offerId",
+            "columnName": "session_offerId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "session.itemId",
+            "columnName": "session_itemId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "session.mode",
+            "columnName": "session_mode",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "session.state",
+            "columnName": "session_state",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "session.step",
+            "columnName": "session_step",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "session.hinted",
+            "columnName": "session_hinted",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "session.revealed",
+            "columnName": "session_revealed",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "session.draftAnswer",
+            "columnName": "session_draftAnswer",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "session.explanation",
+            "columnName": "session_explanation",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "slot"
+          ]
+        }
+      },
+      {
+        "tableName": "AttemptRow",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`seq` INTEGER NOT NULL, `revoked` INTEGER NOT NULL, `id` TEXT NOT NULL, `sessionId` TEXT NOT NULL, `itemId` TEXT NOT NULL, `answer` TEXT, `hinted` INTEGER NOT NULL, `revealed` INTEGER NOT NULL, `at` INTEGER NOT NULL, `grade_attemptId` TEXT NOT NULL, `grade_correct` INTEGER, `grade_eligible` INTEGER NOT NULL, `grade_mastery` REAL, `grade_reason` TEXT NOT NULL, PRIMARY KEY(`seq`))",
+        "fields": [
+          {
+            "fieldPath": "seq",
+            "columnName": "seq",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "revoked",
+            "columnName": "revoked",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "attempt.id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "attempt.sessionId",
+            "columnName": "sessionId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "attempt.itemId",
+            "columnName": "itemId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "attempt.answer",
+            "columnName": "answer",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "attempt.hinted",
+            "columnName": "hinted",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "attempt.revealed",
+            "columnName": "revealed",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "attempt.at",
+            "columnName": "at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "grade.attemptId",
+            "columnName": "grade_attemptId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "grade.correct",
+            "columnName": "grade_correct",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "grade.eligible",
+            "columnName": "grade_eligible",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "grade.mastery",
+            "columnName": "grade_mastery",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "grade.reason",
+            "columnName": "grade_reason",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "seq"
+          ]
+        }
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'd46efe450c0b5fde362aa6e6de16748e')"
+    ]
+  }
+}
