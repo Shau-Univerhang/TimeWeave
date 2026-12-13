@@ -21,11 +21,11 @@ android {
         create("dev") {
             dimension = "environment"
             applicationIdSuffix = ".dev"
-            resValue("string", "app_name", "伴学 · 开发版")
+            resValue("string", "app_name", "织时有序 · TimeWeave（开发版）")
         }
         create("device") {
             dimension = "environment"
-            resValue("string", "app_name", "伴学")
+            resValue("string", "app_name", "织时有序 · TimeWeave")
         }
     }
     buildFeatures { compose = true }

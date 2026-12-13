@@ -1,16 +1,21 @@
-# 伴学 · Android 协作工程
+# 织时有序 · TimeWeave
 
-[![Android 构建与测试](https://github.com/Shau-Univerhang/learning-android/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/Shau-Univerhang/learning-android/actions/workflows/android.yml)
+**让零碎有序，让成长连续**<br>
+*Weave time into growth*
 
-开发基线为 2026-12-13《软件详细设计说明书》V1.0 第 2–4、9、11 节。暂用名称“伴学”和包名 `com.team.learning`。这是 M0 联调工程，尚未完成 V0.1 全部功能。没有服务器、网络权限或内置密钥。
+[![Android 构建与测试](https://github.com/Shau-Univerhang/TimeWeave/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/Shau-Univerhang/TimeWeave/actions/workflows/android.yml)
+
+织时有序是一款端侧优先的 Android 学习应用，帮助学生利用零碎时间安排练习、中断后续学，并根据作答情况安排复习。
+
+当前为 M0 联调工程，尚未完成 V0.1 全部功能。开发基线为 2026-12-13《软件详细设计说明书》V1.0 第 2–4、9、11 节。暂用包名 `com.team.learning`。没有服务器、网络权限或内置密钥。
 
 ## 第一次运行
 
 先克隆仓库并进入工程目录。
 
 ```shell
-git clone https://github.com/Shau-Univerhang/learning-android.git
-cd learning-android
+git clone https://github.com/Shau-Univerhang/TimeWeave.git
+cd TimeWeave
 ```
 
 用 Android Studio 打开含 `settings.gradle.kts` 的目录。将 Gradle JDK 指向 JDK 17，安装 Android SDK Platform 35 和 Build Tools 35.0.0，选择 app 的 **devDebug**，运行到 API 29 及以上的模拟器或测试机。首次构建要下载 Maven、Google 和 Gradle 依赖。命令行也可直接使用 Wrapper，先设置本机 JAVA_HOME、ANDROID_HOME。

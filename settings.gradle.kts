@@ -12,6 +12,6 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "Learning"
+rootProject.name = "TimeWeave"
 include(":app", ":testing", ":core:contract", ":core:ui", ":core:data", ":core:ai", ":core:platform")
 include(":feature:bucket", ":feature:planner", ":feature:coach", ":feature:session", ":feature:assessment")
