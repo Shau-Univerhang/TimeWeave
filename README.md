@@ -1,5 +1,7 @@
 # 伴学 · Android 协作工程
 
+[![Android 构建与测试](https://github.com/Shau-Univerhang/learning-android/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/Shau-Univerhang/learning-android/actions/workflows/android.yml)
+
 开发基线为 2026-12-13《软件详细设计说明书》V1.0 第 2–4、9、11 节。暂用名称“伴学”和包名 `com.team.learning`。这是 M0 联调工程，尚未完成 V0.1 全部功能。没有服务器、网络权限或内置密钥。
 
 ## 第一次运行
@@ -34,6 +36,8 @@ cd learning-android
 5. 进入设置重置，切换无结果、权限不足、超时，返回资料页重试。手填仍可用。重置只删除开发版样例记录。
 
 ## 组内分工
+
+每项开发从最新的 main 新建分支，例如 `feature/planner-reminders`。提交 PR 时说明修改了哪些接口、怎样复现和验证、哪些设备行为还没测。向 main 推送或提交 PR 后，GitHub Actions 会构建两个调试版，运行开发版单测和 Lint。公开仓库只使用脱敏样例。
 
 | 负责人方向 | 可直接修改 | 先看哪些接口 | 下一步 |
 | --- | --- | --- | --- |
