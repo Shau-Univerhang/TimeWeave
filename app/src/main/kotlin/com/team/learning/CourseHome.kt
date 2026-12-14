@@ -138,7 +138,7 @@ internal fun CourseHome(sample: @Composable () -> Unit) {
                                 prefs.edit().putString("day$id", if (done) LocalDate.now().toString() else "").apply()
                             }) { Text(if (done) "撤销打卡" else "完成今日复习") }
                         }
-                        OutlinePreview(id, Uri.parse(prefs.getString("uri$id", "")))
+                        PageRecall(id, Uri.parse(prefs.getString("uri$id", "")), today)
                         VoiceNote(id)
                         TextButton(onClick = { page = 2 }) { Text("设置每日提醒") }
                         TextButton(onClick = { remove = true }) { Text("移除这门课") }
@@ -148,13 +148,13 @@ internal fun CourseHome(sample: @Composable () -> Unit) {
         }
     }
     if (remove) AlertDialog(onDismissRequest = { remove = false },
-        title = { Text("移除课程和录音？") }, text = { Text("大纲原文件不会删除。") },
+        title = { Text("移除课程、录音和复习记录？") }, text = { Text("大纲原文件不会删除。") },
         confirmButton = { TextButton(onClick = {
             remove = false
             val old = id
             val uri = prefs.getString("uri$old", "")
             ids = ids - old
-            prefs.edit().putStringSet("ids", ids.toSet()).remove(old).remove("day$old").remove("page$old").remove("uri$old").apply()
+            prefs.edit().putStringSet("ids", ids.toSet()).remove(old).remove("day$old").remove("page$old").remove("uri$old").clearRecall(old).apply()
             select(ids.firstOrNull().orEmpty())
             if (ids.none { prefs.getString("uri$it", "") == uri }) runCatching {
                 context.contentResolver.releasePersistableUriPermission(Uri.parse(uri), Intent.FLAG_GRANT_READ_URI_PERMISSION)

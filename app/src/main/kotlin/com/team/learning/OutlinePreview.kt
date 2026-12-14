@@ -27,10 +27,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-internal fun OutlinePreview(id: String, uri: Uri) {
+internal fun OutlinePreview(id: String, uri: Uri, fixedPage: Int? = null,
+                            actions: @Composable (Int, Int) -> Unit) {
     val resolver = LocalContext.current.contentResolver
     val prefs = LocalContext.current.store()
-    var index by rememberSaveable(uri.toString()) { mutableIntStateOf(prefs.getInt("page$id", 0)) }
+    var index by rememberSaveable(uri.toString(), fixedPage) {
+        mutableIntStateOf(fixedPage?.minus(1) ?: prefs.getInt("page$id", 0))
+    }
     var pages by remember { mutableIntStateOf(1) }
     var bitmap by remember(index) { mutableStateOf<Bitmap?>(null) }
     var failed by remember(index) { mutableStateOf(false) }
@@ -41,6 +44,7 @@ internal fun OutlinePreview(id: String, uri: Uri) {
                 if (resolver.getType(uri) == "application/pdf") {
                     resolver.openFileDescriptor(uri, "r")!!.use { fd ->
                         PdfRenderer(fd).use { pdf ->
+                            if (fixedPage != null) require(fixedPage in 1..pdf.pageCount)
                             pdf.openPage(number.coerceAtMost(pdf.pageCount - 1)).use { page ->
                                 val scale = 1800f / maxOf(page.width, page.height)
                                 val out = Bitmap.createBitmap((page.width * scale).toInt(),
@@ -52,6 +56,7 @@ internal fun OutlinePreview(id: String, uri: Uri) {
                         }
                     }
                 } else {
+                    require(fixedPage == null || fixedPage == 1)
                     ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, uri)) { decoder, info, _ ->
                         decoder.setTargetSampleSize((maxOf(info.size.width, info.size.height) / 1600).coerceAtLeast(1))
                     } to 1
@@ -68,16 +73,18 @@ internal fun OutlinePreview(id: String, uri: Uri) {
     }
     var large by remember { mutableStateOf(false) }
     Panel("课程大纲 · 点按放大") {
+        if (fixedPage == null && bitmap != null) actions(index + 1, pages)
         bitmap?.let {
             Image(it.asImageBitmap(), "大纲第 ${index + 1} 页",
                 Modifier.fillMaxWidth().aspectRatio(it.width.toFloat() / it.height)
                     .clickable { large = true })
         } ?: Text(if (failed) "无法显示，请检查原文件是否已移动或加密，或重新添加课程。" else "正在读取…")
-        if (pages > 1) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        if (fixedPage == null && pages > 1) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             TextButton(onClick = { index-- }, enabled = index > 0) { Text("上一页") }
             Text("${index + 1} / $pages", Modifier.padding(top = 12.dp))
             TextButton(onClick = { index++ }, enabled = index + 1 < pages) { Text("下一页") }
         }
+        if (fixedPage != null && bitmap != null) actions(index + 1, pages)
     }
     if (large) Dialog(onDismissRequest = { large = false },
         properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -90,7 +97,7 @@ internal fun OutlinePreview(id: String, uri: Uri) {
                     Text(if (zoom == 1f) "放大" else "还原", color = Color.White)
                 }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            if (fixedPage == null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 TextButton(enabled = index > 0, onClick = { index-- }) { Text("上一页", color = Color.White) }
                 Text("${index + 1} / $pages", Modifier.padding(12.dp), color = Color.White)
                 TextButton(enabled = index + 1 < pages, onClick = { index++ }) { Text("下一页", color = Color.White) }
