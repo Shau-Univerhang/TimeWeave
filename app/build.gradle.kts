@@ -6,10 +6,15 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
+val brandName = "织时有序 · TimeWeave"
+
 android {
     namespace = "com.team.learning"
     compileSdk = 35
     defaultConfig {
+        resValue("string", "brand_name", brandName)
+        resValue("string", "brand_slogan", "让零碎有序，让成长连续")
+        resValue("string", "brand_slogan_en", "Weave time into growth")
         minSdk = 29
         applicationId = "com.team.learning"
         targetSdk = 35
@@ -21,11 +26,11 @@ android {
         create("dev") {
             dimension = "environment"
             applicationIdSuffix = ".dev"
-            resValue("string", "app_name", "织时有序 · TimeWeave（开发版）")
+            resValue("string", "app_name", "$brandName（开发版）")
         }
         create("device") {
             dimension = "environment"
-            resValue("string", "app_name", "织时有序 · TimeWeave")
+            resValue("string", "app_name", brandName)
         }
     }
     buildFeatures { compose = true }

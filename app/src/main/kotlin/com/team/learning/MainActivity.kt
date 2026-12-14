@@ -4,6 +4,7 @@ import com.team.learning.core.contract.*
 import android.app.Application
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -60,11 +61,26 @@ private fun LearningRoot(model: LearningViewModel) {
                 composable(name) {
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Text(name, style = MaterialTheme.typography.headlineLarge)
+                        if (name == "今天") BrandHeader()
+                        else Text(name, style = MaterialTheme.typography.headlineLarge)
+                        if (name == "设置") BrandHeader(showEnglish = true)
                         FlavorPage(name, model, ::go)
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun BrandHeader(showEnglish: Boolean = false) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.brand_name), style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.primary)
+        Text(stringResource(R.string.brand_slogan), style = MaterialTheme.typography.bodyMedium)
+        if (showEnglish) {
+            Text(stringResource(R.string.brand_slogan_en), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
