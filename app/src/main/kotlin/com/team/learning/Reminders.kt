@@ -38,10 +38,14 @@ internal fun Context.showReminder(test: Boolean = false) {
         android.content.pm.PackageManager.PERMISSION_GRANTED) return
     val open = PendingIntent.getActivity(this, 1, Intent(this, MainActivity::class.java)
         .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_IMMUTABLE)
+    val today = java.time.LocalDate.now()
+    val pending = store().getStringSet("ids", emptySet()).orEmpty().sumOf { id ->
+        store().reviews(id).count { it.due <= today }
+    }
     val note = Notification.Builder(this, CHANNEL)
         .setSmallIcon(R.drawable.ic_review)
         .setContentTitle(if (test) "织时有序 · 提醒预览" else "今天，留五分钟给自己")
-        .setContentText("打开课程大纲，回顾一个知识点。")
+        .setContentText(if (pending == 0) "打开课件，回顾一个知识点。" else "有 $pending 页待复习，去课程里看看吧。")
         .setVisibility(Notification.VISIBILITY_PRIVATE)
         .setAutoCancel(true).setContentIntent(open).build()
     getSystemService(NotificationManager::class.java).notify(10, note)

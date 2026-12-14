@@ -28,7 +28,7 @@ import kotlinx.coroutines.withContext
 
 @Composable
 internal fun OutlinePreview(id: String, uri: Uri, fixedPage: Int? = null,
-                            actions: @Composable (Int, Int) -> Unit) {
+                            actions: @Composable (Int, Int, String) -> Unit) {
     val resolver = LocalContext.current.contentResolver
     val prefs = LocalContext.current.store()
     var index by rememberSaveable(uri.toString(), fixedPage) {
@@ -36,6 +36,7 @@ internal fun OutlinePreview(id: String, uri: Uri, fixedPage: Int? = null,
     }
     var pages by remember { mutableIntStateOf(1) }
     var bitmap by remember(index) { mutableStateOf<Bitmap?>(null) }
+    var text by remember(index) { mutableStateOf("") }
     var failed by remember(index) { mutableStateOf(false) }
     LaunchedEffect(uri, index) {
         val number = index
@@ -51,15 +52,19 @@ internal fun OutlinePreview(id: String, uri: Uri, fixedPage: Int? = null,
                                     (page.height * scale).toInt(), Bitmap.Config.ARGB_8888)
                                 out.eraseColor(android.graphics.Color.WHITE)
                                 page.render(out, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                                out to pdf.pageCount
+                                val body = if (android.os.Build.VERSION.SDK_INT >= 35) runCatching {
+                                    page.textContents.joinToString("\n") { it.text }.take(6000)
+                                }.getOrDefault("") else ""
+                                Triple(out, pdf.pageCount, body)
                             }
                         }
                     }
                 } else {
                     require(fixedPage == null || fixedPage == 1)
-                    ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, uri)) { decoder, info, _ ->
+                    val image = ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, uri)) { decoder, info, _ ->
                         decoder.setTargetSampleSize((maxOf(info.size.width, info.size.height) / 1600).coerceAtLeast(1))
-                    } to 1
+                    }
+                    Triple(image, 1, "")
                 }
             }.getOrNull()
         }
@@ -69,11 +74,13 @@ internal fun OutlinePreview(id: String, uri: Uri, fixedPage: Int? = null,
             index = number.coerceAtMost(pages - 1)
             prefs.edit().putInt("page$id", index).apply()
         }
+        text = result?.third.orEmpty()
         bitmap = result?.first
     }
     var large by remember { mutableStateOf(false) }
-    Panel("课程大纲 · 点按放大") {
-        if (fixedPage == null && bitmap != null) actions(index + 1, pages)
+    Panel("课件 · 点按放大") {
+        if (fixedPage == null && pages > 1) PageFinder(uri, pages, index) { index = it }
+        if (fixedPage == null && bitmap != null) actions(index + 1, pages, text)
         bitmap?.let {
             Image(it.asImageBitmap(), "大纲第 ${index + 1} 页",
                 Modifier.fillMaxWidth().aspectRatio(it.width.toFloat() / it.height)
@@ -84,7 +91,7 @@ internal fun OutlinePreview(id: String, uri: Uri, fixedPage: Int? = null,
             Text("${index + 1} / $pages", Modifier.padding(top = 12.dp))
             TextButton(onClick = { index++ }, enabled = index + 1 < pages) { Text("下一页") }
         }
-        if (fixedPage != null && bitmap != null) actions(index + 1, pages)
+        if (fixedPage != null && bitmap != null) actions(index + 1, pages, text)
     }
     if (large) Dialog(onDismissRequest = { large = false },
         properties = DialogProperties(usePlatformDefaultWidth = false)) {

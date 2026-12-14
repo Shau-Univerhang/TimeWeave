@@ -96,7 +96,7 @@ internal fun CourseHome(sample: @Composable () -> Unit) {
                     page == 2 -> {
                         ReminderCard()
                         Panel("数据与隐私") {
-                            Text("只读取你选中的大纲。笔记保存在本机，移除课程会删除录音，原文件保留。")
+                            Text("只读取你选中的资料。笔记保存在本机，移除课程会删除录音，原文件保留。")
                             TextButton(onClick = { demo = true }) {
                                 Text(if (context.packageName.endsWith(".dev")) "体验样例学习流程" else "查看设备能力")
                             }
@@ -107,12 +107,14 @@ internal fun CourseHome(sample: @Composable () -> Unit) {
                         if (ids.isNotEmpty()) Panel("我的课程") {
                             ids.forEach { item ->
                                 TextButton(onClick = { select(item) }) {
-                                    Text(prefs.getString(item, "").orEmpty() + if (item == id) "  ·  当前" else "")
+                                    val pending = prefs.reviews(item).count { it.due <= today }
+                                    val tag = if (pending > 0) "  ·  待复习 $pending 页" else ""
+                                    Text(prefs.getString(item, "").orEmpty() + tag + if (item == id) "  ·  当前" else "")
                                 }
                             }
                         }
                         Panel(if (ids.isEmpty()) "01   /   添加第一门课" else "添加课程", true) {
-                            Text("准备一份课程大纲", style = MaterialTheme.typography.headlineSmall)
+                            Text("选一份课件或大纲", style = MaterialTheme.typography.headlineSmall)
                             Text("拍过的课表、教学计划截图或 PDF 都可以。下次复习时，直接从这里打开。")
                         }
                         Panel("课程信息") {
@@ -130,13 +132,13 @@ internal fun CourseHome(sample: @Composable () -> Unit) {
                     }
                     else -> {
                         var done by remember(today) { mutableStateOf(prefs.getString("day$id", "") == today.toString()) }
-                        Panel(if (done) "今日已完成" else "今日复习   /   5 分钟", true) {
+                        Panel(if (done) "今日已完成" else "今日学习    /    5 MIN", true) {
                             Text(prefs.getString(id, "").orEmpty(), style = MaterialTheme.typography.headlineMedium)
-                            Text(if (done) "今天已打卡，明天继续。" else "从大纲中挑一个知识点，试着用自己的话讲一遍。")
+                            Text(if (done) "今天已打卡，明天继续。" else "读一页，合上课件，再讲给自己听。")
                             FilledTonalButton(onClick = {
                                 done = !done
                                 prefs.edit().putString("day$id", if (done) LocalDate.now().toString() else "").apply()
-                            }) { Text(if (done) "撤销打卡" else "完成今日复习") }
+                            }) { Text(if (done) "撤销打卡" else "今日打卡") }
                         }
                         PageRecall(id, Uri.parse(prefs.getString("uri$id", "")), today)
                         VoiceNote(id)
@@ -154,7 +156,9 @@ internal fun CourseHome(sample: @Composable () -> Unit) {
             val old = id
             val uri = prefs.getString("uri$old", "")
             ids = ids - old
-            prefs.edit().putStringSet("ids", ids.toSet()).remove(old).remove("day$old").remove("page$old").remove("uri$old").clearRecall(old).apply()
+            val cleanup = prefs.edit()
+            prefs.reviews(old).forEach { cleanup.removeExercise(old, it.page) }
+            cleanup.putStringSet("ids", ids.toSet()).remove(old).remove("day$old").remove("page$old").remove("uri$old").clearRecall(old).apply()
             select(ids.firstOrNull().orEmpty())
             if (ids.none { prefs.getString("uri$it", "") == uri }) runCatching {
                 context.contentResolver.releasePersistableUriPermission(Uri.parse(uri), Intent.FLAG_GRANT_READ_URI_PERMISSION)
