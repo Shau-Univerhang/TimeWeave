@@ -29,7 +29,7 @@ fun FlavorPage(name: String, model: LearningViewModel, go: (String) -> Unit) {
     val status by model.state.collectAsStateWithLifecycle()
     Panel("真机版 · 工程联调") {
         Text(status)
-        Text("当前仅开放导航与能力状态。$name 页面尚未接入真实资料。")
-        Text("未请求文件和通知权限，未开启云端服务。")
+        Text("此页用于检查设备能力。课程大纲可在「我的课程」中查看。")
+        Text("未接入 OPPO SDK 或云端服务。")
     }
 }

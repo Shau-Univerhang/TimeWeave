@@ -33,7 +33,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { StudyTheme { LearningRoot(model) } }
+        setContent { StudyTheme { CourseHome { LearningRoot(model) } } }
     }
 }
 
@@ -73,7 +73,7 @@ private fun LearningRoot(model: LearningViewModel) {
 }
 
 @Composable
-private fun BrandHeader(showEnglish: Boolean = false) {
+internal fun BrandHeader(showEnglish: Boolean = false) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(R.string.brand_name), style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.primary)
