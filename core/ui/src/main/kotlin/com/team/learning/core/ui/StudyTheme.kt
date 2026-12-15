@@ -2,6 +2,7 @@ package com.team.learning.core.ui
 
 import com.team.learning.core.contract.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -15,7 +16,11 @@ import java.time.format.DateTimeFormatter
 
 @Composable
 fun StudyTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = lightColorScheme(
+    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme(
+        primary = Color(0xFF83D5C3), onPrimary = Color(0xFF00382F), background = Color(0xFF101916),
+        onBackground = Color(0xFFE2EFE9), secondaryContainer = Color(0xFF21463B),
+        onSecondaryContainer = Color(0xFFCFF5E5), surface = Color(0xFF1A2724)
+    ) else lightColorScheme(
         primary = Color(0xFF176459), onPrimary = Color.White, background = Color(0xFFF4F6F3),
         onBackground = Color(0xFF152F2C), secondaryContainer = Color(0xFFD3EEE2),
         onSecondaryContainer = Color(0xFF104D42), surface = Color.White

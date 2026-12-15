@@ -17,7 +17,6 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.*
 import com.team.learning.core.ui.StudyTheme
@@ -29,11 +28,12 @@ class LearningApp : Application()
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    private val library: LibraryModel by viewModels()
     private val model: LearningViewModel by viewModels()
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { StudyTheme { CourseHome { LearningRoot(model) } } }
+        setContent { StudyTheme { CourseHome(library) { LearningRoot(model) } } }
     }
 }
 
@@ -49,7 +49,7 @@ private fun LearningRoot(model: LearningViewModel) {
         restoreState = true
     }
     Scaffold(bottomBar = {
-        NavigationBar(containerColor = Color.White) {
+        NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
             tabs.forEach { (label, icon) ->
                 NavigationBarItem(selected = current?.destination?.route == label,
                     onClick = { go(label) }, label = { Text(label) }, icon = { Icon(icon, null) })

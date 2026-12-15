@@ -7,11 +7,11 @@
 
 织时有序是一款端侧优先的 Android 学习应用，帮助学生利用零碎时间安排练习、中断后续学，并根据作答情况安排复习。
 
-当前为 M0 联调工程，尚未完成 V0.1 全部功能。开发基线为 2026-12-13《软件详细设计说明书》V1.0 第 2–4、9、11 节。暂用包名 `com.team.learning`。设备版保持离线，开发版可在用户确认后通过 ADB 调用电脑本地模型。详见 [本地模型部署与课件练习](docs/local-model.md)。
+当前为本地试用版。真实课程与 D01 教学样例分别存储。开发基线为 2026-12-13《软件详细设计说明书》V1.0 第 2–4、9、11 节。暂用包名 `com.team.learning`。设备版保持离线，开发版可在用户确认后通过 ADB 调用电脑本地模型。详见 [本地模型部署与课件练习](docs/local-model.md)。
 
 ## 团队开发入口
 
-先读 [真实课件回忆流程、接口与分工](docs/page-recall.md)。两个版本均可从课件原页开始回忆、对照自评、安排下一次复习。组员可按模块独立运行契约测试。下方 D01 用于单独回归样例作业流程。
+先读 [试用步骤、数据模型与验收](docs/field-guide.md) 和 [原页回忆接口](docs/page-recall.md)。两个版本均可从课件原页开始回忆、对照自评、安排下一次复习。组员可按模块独立运行契约测试。下方 D01 用于单独回归样例作业流程。
 
 ## 第一次运行
 
@@ -38,13 +38,13 @@ cd TimeWeave
 
 ## 本地课程
 
-两种变体均可填写课程名并选择图片或 PDF。仅保留所选文件的读取授权，原文件移动或授权撤销后需要重新导入。按课程记录最近打卡日期和一条本地语音笔记。开始录音时申请麦克风，离开应用或达到五分钟自动停止。移除课程保留大纲原件。
+在「资料」添加课程，同一门课可加入多份图片或 PDF。打开文件，从具体页添加作业、记笔记、回忆或练习。在「计划」维护课表、改期、确认提交。在「今天」选择可用时间和纸笔条件，切换推荐或续接未完成的草稿。在「我的」查看学习足迹、关闭学习建议、设置每日提醒。系统通知可能延迟，在上课时段送达的每日提醒会跳过。
 
-在设置中选定每日提醒时间，Android 13 及以上按需申请通知权限。使用系统非精确闹钟，通知可能延迟，横幅由系统控制。提醒为全局设置，按设备当地时间触发。暂不解析大纲内容或推断上课时间。
+两个版本都可离线使用。Android 15 起支持文本 PDF 检索和原文练习，图片及没有文本层的页面可手动回忆。设备版未接入 OPPO AIUnit。开发版仅在确认后将选定摘录和问题交给本机模型。详见[模型联调](docs/local-model.md)。
 
 ## 用 D01 联调
 
-在开发版的「设置」中打开「体验样例学习流程」。
+在开发版的「我的」中打开「体验样例学习流程」。
 
 1. 打开资料，点击识别样例通知。核对或手填 `2026-12-18 18:00` 后加入计划。输入限上海时间。样例是内置文字与题目，未实现外部截图或 PDF 解析。
 2. 在计划里推迟 30 分钟，作业截止不变。打开学习，选 5 分钟、无纸笔。3 分钟只读原页，15 分钟且可书写时选择解释活动。
@@ -58,16 +58,16 @@ cd TimeWeave
 
 | 负责人方向 | 可直接修改 | 先看哪些接口 | 下一步 |
 | --- | --- | --- | --- |
-| 资料 | feature/bucket | Bucket、LocalAi | 文件选择、指纹去重、来源核对、FTS |
-| 规划 | feature/planner | Planner、Reminders | 课表保护、冲突检测、独立作业和复习时间线 |
-| 推荐 | feature/coach | Coach | 候选排序、换题、反馈，当前 feedback 返回 UNAVAILABLE |
-| 会话 | feature/session | Sessions | 全量断点、计时、历史、结束事件 |
+| 资料 | feature/bucket | Bucket、LocalAi | 文件指纹去重、来源核对、持久化全文索引 |
+| 规划 | feature/planner | Planner、Reminders | 多任务自动重排、跨时区与提醒实测 |
+| 推荐 | feature/coach | Coach | 根据反馈调整候选，验证推荐理由与用户偏好 |
+| 会话 | feature/session | Sessions | 计时、异常恢复、结束事件 |
 | 评估 | feature/assessment | Assessment、AnswerKey | 多技能参数、撤销后重算计划、题库校验 |
-| 公共工程 | app、core/*、testing | StudyStore、Event、LocalAi | 多课程 Room schema、事件消费、真机适配、平台通知和权限 |
+| 公共工程 | app、core/*、testing | StudyStore、Event、LocalAi | 资料库迁移、事件消费、真机适配、平台通知和权限 |
 
 - [契约原文](core/contract/src/main/kotlin/com/team/learning/core/contract/Contract.kt) 与说明书 §3 一致。[会话与联调模型](core/contract/src/main/kotlin/com/team/learning/core/contract/Study.kt) 和 [设备端口](core/contract/src/main/kotlin/com/team/learning/core/contract/Device.kt) 是本轮补充，合并前共同复核。ID 为 UUID，时间为 UTC 毫秒，显示用 IANA 时区，页码从 1 开始。
-- 每个 feature 仅依赖 contract 和 ui。跨模块调用由 app 的 [Wiring](app/src/dev/kotlin/com/team/learning/Wiring.kt) 组装。页面只调用 ViewModel。改动公共类型时同一变更更新实现、夹具和 [跨模块测试](app/src/testDev/kotlin/com/team/learning/WorkflowTest.kt)。避免多人同时改导航和注入文件。
+- 每个 feature 仅依赖 contract 和 ui。D01 由 [Wiring](app/src/dev/kotlin/com/team/learning/Wiring.kt) 组装。真实课程使用 [LibraryModel](app/src/main/kotlin/com/team/learning/LibraryStore.kt) 协调数据库写入，排序与排期规则在 [Agenda](app/src/main/kotlin/com/team/learning/Agenda.kt)。改动公共类型时同一变更更新实现、夹具和 [跨模块测试](app/src/testDev/kotlin/com/team/learning/WorkflowTest.kt)。避免多人同时改导航和注入文件。
 - [D01](testing/src/main/kotlin/com/team/learning/testing/D01.kt) 是唯一共享样例。仅 dev 引用。设备不可用时保留错误状态，不用模拟结果冒充 AI。
-- [本地库](core/data/src/main/kotlin/com/team/learning/core/data/StudyDatabase.kt) 当前仅存单课快照、最近会话和作答，原页由样例提供。作业与学习共用快照版本，排期只处理当前一项，尚未实现 §4 多表、事件回放、完整撤销重排。迁移保留历史，禁止破坏性重建。只读原件或测试数据不提交用户隐私。
-- 当前测试用内存仓库验证业务规则。Room 事务、杀进程恢复、系统提醒、断网与 AIUnit 需要另做设备测试。接入前核实正式包名、签名、SDK 版本、机型、ColorOS 和授权范围。
+- [本地库](core/data/src/main/kotlin/com/team/learning/core/data/StudyDatabase.kt) 仅用于 D01，存单课快照、最近会话和作答，原页由样例提供。作业与学习共用快照版本，排期只处理当前一项，尚未实现 §4 多表、事件回放、完整撤销重排。迁移保留历史，禁止破坏性重建。只读原件或测试数据不提交用户隐私。
+- 真实课程存储参见 [LibraryDatabase](core/data/src/main/kotlin/com/team/learning/core/data/LibraryDatabase.kt)。当前 JVM 测试验证业务规则。Room 事务、杀进程恢复、系统提醒、断网与 AIUnit 需要另做设备测试。接入前核实正式包名、签名、SDK 版本、机型、ColorOS 和授权范围。
 - 依赖版本在 gradle/libs.versions.toml。升级时用上述任务加 `--write-locks` 同步锁文件，检查差异。不要提交 local.properties、构建目录或密钥。

@@ -8,7 +8,28 @@ internal fun interface QuestionModel {
     suspend fun ask(text: String): String
 }
 
-internal data class Exercise(val question: String, val reference: String, val model: Boolean = false)
+internal fun validQuestion(raw: String, source: String): String? {
+    val text = raw.trim().replace('?', '？')
+    val body = text.removeSuffix("？").trim()
+    if (!text.endsWith('？') || body.length !in 4..95 || body.any { it in "<>？\n。" } ||
+        body.none { it in '一'..'龥' }) return null
+    val original = source.trim().trimEnd('。', '.', '？', '?')
+    if (original.isBlank() || body.contains(original, ignoreCase = true)) return null
+    return "$body？"
+}
+
+internal data class Exercise(val question: String, val reference: String, val model: Boolean = false,
+                             val expected: String? = null)
+
+internal fun termExercise(text: String): Exercise? {
+    val part = keyPassage(text)
+    val split = Regex("称为|是指|定义为|指的是|是|表示| means | is ").find(part) ?: return null
+    val term = part.take(split.range.first).trim()
+    if (term.length !in 2..18 || term.any { !it.isLetterOrDigit() && it != ' ' }) return null
+    val rest = part.drop(split.range.first)
+    if (rest.contains(term, ignoreCase = true) || rest.length < 7) return null
+    return Exercise("按课件原词填空：____$rest", part, expected = term)
+}
 
 internal fun keyPassage(text: String): String {
     val normalized = text.replace(Regex("(?<=[a-zA-Z,])\\s*\\n\\s*(?=[a-z])"), " ")

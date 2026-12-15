@@ -34,7 +34,6 @@ internal fun VoiceNote(id: String) {
         recorder = null
         runCatching {
             active.stop()
-            if (!context.store().contains(id)) return@runCatching
             check(temp.length() > 0 && temp.renameTo(file))
             exists = true
         }.onFailure { error = "录音太短或存储不足，请重新录制。" }
