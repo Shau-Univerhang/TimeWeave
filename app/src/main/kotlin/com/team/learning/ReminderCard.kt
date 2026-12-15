@@ -14,10 +14,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.team.learning.core.ui.Panel
 import java.time.LocalTime
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun ReminderCard() {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val prefs = context.store()
     var minute by remember { mutableIntStateOf(prefs.getInt("minute", -1)) }
     var requested by rememberSaveable { mutableIntStateOf(-1) }
@@ -25,6 +27,7 @@ internal fun ReminderCard() {
     fun save(value: Int) {
         minute = value
         prefs.edit().putInt("minute", value).apply()
+        if (value < 0) context.getSystemService(android.app.NotificationManager::class.java).cancel(10)
         context.scheduleReview()
         blocked = value >= 0 && !context.canNotify()
     }
@@ -58,7 +61,7 @@ internal fun ReminderCard() {
             }, initial / 60, initial % 60, true).show()
         }) { Text(if (minute < 0) "选择提醒时间" else "修改时间") }
         if (minute >= 0) {
-            if (!blocked) TextButton(onClick = { context.showReminder(true) }) { Text("发送测试通知") }
+            if (!blocked) TextButton(onClick = { scope.launch { context.deliverReview(true) } }) { Text("发送测试通知") }
             TextButton(onClick = { save(-1) }) { Text("关闭提醒") }
         }
     }

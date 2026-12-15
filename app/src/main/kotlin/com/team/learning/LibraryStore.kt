@@ -13,6 +13,9 @@ import com.team.learning.core.contract.SelfRating
 import com.team.learning.core.data.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import java.io.File
 import java.util.UUID
 
@@ -61,9 +64,25 @@ internal class LibraryModel(app: Application) : AndroidViewModel(app) {
     val library = MutableStateFlow<Library?>(null)
     val error = MutableStateFlow("")
     val saving = MutableStateFlow(false)
+    val topics = MutableStateFlow<Map<String, List<Topic>>>(emptyMap())
     private lateinit var db: LibraryDatabase
 
     init {
+        viewModelScope.launch {
+            library.map { it?.docs.orEmpty() }.distinctUntilChanged().collectLatest { docs ->
+                val ids = docs.map { it.id }.toSet()
+                topics.value = topics.value.filterKeys { it in ids }
+                // Interleave courses so the first suggestions don't all come from one large folder.
+                val order = docs.groupBy { it.course }.values.flatMap { group ->
+                    group.mapIndexed { i, doc -> i to doc }
+                }.sortedBy { it.first }
+                for ((_, file) in order) {
+                    if (file.id in topics.value) continue
+                    val pages = app.findTopics(file)
+                    topics.value = topics.value + (file.id to pages)
+                }
+            }
+        }
         viewModelScope.launch {
             try {
                 db = LibraryStore.open(app)
@@ -100,10 +119,13 @@ internal class LibraryModel(app: Application) : AndroidViewModel(app) {
         change({
             val prefs = context.store().edit()
             for (file in removed) {
-                prefs.clearRecall(file.id).remove("page${file.id}")
-                if (data.docs.none { it !in removed && it.uri == file.uri }) runCatching {
-                    context.contentResolver.releasePersistableUriPermission(Uri.parse(file.uri),
-                        Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                prefs.clearRecall(file.id).remove("page${file.id}").remove("topics1:${file.id}").remove("later:${file.id}")
+                    .remove("readDay:${file.id}").remove("readPages:${file.id}")
+            }
+            val kept = (data.docs - removed.toSet()).map { grantUri(Uri.parse(it.uri)) }.toSet()
+            for (grant in removed.map { grantUri(Uri.parse(it.uri)) }.distinct()) {
+                if (grant !in kept) runCatching {
+                    context.contentResolver.releasePersistableUriPermission(grant, Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
             }
             if (entire) {

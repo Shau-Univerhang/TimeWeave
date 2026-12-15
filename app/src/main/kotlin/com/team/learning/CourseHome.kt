@@ -80,6 +80,18 @@ internal fun CourseHome(model: LibraryModel, sample: @Composable () -> Unit) {
         source = file
         sourcePage = number
     }
+    LaunchedEffect(Unit) {
+        val intent = (context as? MainActivity)?.intent ?: return@LaunchedEffect
+        val key = intent.getStringExtra("offerKey") ?: return@LaunchedEffect
+        if (key != prefs.getString("offerKey", null)) return@LaunchedEffect
+        prefs.edit().remove("offerKey").apply()
+        if (!prefs.getBoolean("suggest", true) || prefs.getInt("minute", -1) < 0) return@LaunchedEffect
+        if (now - intent.getLongExtra("offered", 0) !in 0..10_800_000L) return@LaunchedEffect
+        val docId = intent.getStringExtra("offerDoc") ?: return@LaunchedEffect
+        val number = intent.getIntExtra("offerPage", 0)
+        if (data.docs.any { it.id == docId } && number > 0 && prefs.getLong("later:$docId", 0) <= now)
+            open(docId, number, Action.READ)
+    }
     BackHandler(page != 0) { page = 0 }
     Scaffold(bottomBar = {
         NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
@@ -106,10 +118,11 @@ internal fun CourseHome(model: LibraryModel, sample: @Composable () -> Unit) {
                         Panel("数据与隐私") {
                             var suggest by remember { mutableStateOf(prefs.getBoolean("suggest", true)) }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("首页学习建议", Modifier.padding(top = 12.dp))
+                                Text("个性化学习建议", Modifier.padding(top = 12.dp))
                                 Switch(suggest, {
                                     suggest = it
                                     prefs.edit().putBoolean("suggest", it).apply()
+                                    if (!it) context.getSystemService(android.app.NotificationManager::class.java).cancel(10)
                                 })
                             }
                             Text("资料、作答和录音保存在本机。移除课程会删除学习记录，保留原文件。")
@@ -119,13 +132,14 @@ internal fun CourseHome(model: LibraryModel, sample: @Composable () -> Unit) {
                         }
                         BrandHeader(true)
                     }
-                    page == 1 -> LibraryPanel(data, model, { file, number -> open(file, number) }, { adding = true })
+                    page == 1 -> LibraryPanel(data, model, { file, number -> open(file, number) }, { adding = true }, { page = 0 })
                     doc == null -> Panel("从一门课开始", true) {
-                        Text("带上一份你正在学的课件", style = MaterialTheme.typography.headlineSmall)
-                        Text("选一份 PDF 或图片。读完一页，合上课件回忆，再决定什么时候复习。")
+                        Text("把整学期的课件放进来", style = MaterialTheme.typography.headlineSmall)
+                        Text("选一个课程文件夹，按子目录整理 PDF 和图片。也可以只添加一份。")
+                        FilledTonalButton(onClick = { page = 1 }) { Text("批量整理课件") }
                         FilledTonalButton(onClick = { adding = true }) { Text("添加第一门课") }
                     }
-                    page == 0 -> Today(data, doc, now, ::open, { page = it })
+                    page == 0 -> Today(data, doc, now, model, ::open, { page = it })
                     page == 2 -> Planner(data, doc, now, model, ::plan) { file, number -> open(file, number) }
                     else -> {
                         Text(data.label(doc.id), style = MaterialTheme.typography.titleLarge)

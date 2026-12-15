@@ -95,7 +95,6 @@ internal fun OutlinePreview(id: String, uri: Uri, fixedPage: Int? = null, initia
     }
     Panel("课件 · 点按放大") {
         if (fixedPage == null && pages > 1) PageFinder(uri, pages, index) { index = it }
-        if (fixedPage == null && bitmap != null) actions(index + 1, pages, text)
         bitmap?.let {
             Image(it.asImageBitmap(), "大纲第 ${index + 1} 页",
                 Modifier.fillMaxWidth().aspectRatio(it.width.toFloat() / it.height)
@@ -110,7 +109,7 @@ internal fun OutlinePreview(id: String, uri: Uri, fixedPage: Int? = null, initia
             Text("${index + 1} / $pages", Modifier.padding(top = 12.dp))
             TextButton(onClick = { index++ }, enabled = index + 1 < pages) { Text("下一页") }
         }
-        if (fixedPage != null && bitmap != null) actions(index + 1, pages, text)
+        if (bitmap != null) actions(index + 1, pages, text)
     }
     if (large) Dialog(onDismissRequest = { large = false },
         properties = DialogProperties(usePlatformDefaultWidth = false)) {

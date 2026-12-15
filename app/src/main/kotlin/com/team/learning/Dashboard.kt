@@ -21,74 +21,124 @@ import kotlinx.coroutines.*
 import java.time.LocalDate
 
 @Composable
-internal fun Today(data: Library, current: Material, now: Long, open: (String, Int, Action?) -> Unit,
-                   navigate: (Int) -> Unit) {
-    val prefs = LocalContext.current.store()
+internal fun Today(data: Library, current: Material, now: Long, model: LibraryModel,
+                   open: (String, Int, Action?) -> Unit, navigate: (Int) -> Unit) {
+    val context = LocalContext.current
+    val prefs = context.store()
+    val topics by model.topics.collectAsState()
     val today = now.local().toLocalDate()
     val day = today.toEpochDay()
+    val window = data.window(now.local())
     val pending = data.reviews.count { it.due <= day }
     val finished = data.history.count { it.completed == day }
     val work = data.work.filterNot { it.submitted }
-    var minutes by rememberSaveable { mutableIntStateOf(5) }
+    var custom by rememberSaveable { mutableIntStateOf(0) }
     var paper by rememberSaveable { mutableStateOf(false) }
-    var index by remember(minutes, paper) { mutableIntStateOf(0) }
-    val drafts = data.docs.associate { it.id to prefs.getInt("draftPage${it.id}", 0) }.filterValues { it > 0 }
-    val positions = data.docs.associate { it.id to prefs.getInt("page${it.id}", 0) + 1 }
-    val picks = data.picks(now, minutes, paper, drafts, current.id, positions)
-    val next = picks[index % picks.size]
+    var step by remember { mutableIntStateOf(0) }
+    var index by remember { mutableIntStateOf(0) }
+    var refresh by remember { mutableIntStateOf(0) }
+    val minutes = custom.takeIf { it > 0 } ?: window.minutes
     val enabled = prefs.getBoolean("suggest", true)
-    Panel("今日已练 $finished 次    ·    待复习 $pending 页", true) {
-        if (enabled) {
-            Text(next.action.title, style = MaterialTheme.typography.headlineMedium)
-            Text("${data.label(next.doc)}  /  第 ${next.page} 页")
-            Text(next.why, style = MaterialTheme.typography.bodyMedium)
+    val picks = remember(now, minutes, paper, current.id, topics, data, refresh) {
+        context.recommend(data, now, minutes, paper, current.id, topics)
+    }
+    val next = picks.getOrNull(index % maxOf(1, picks.size))
+        ?.takeIf { topics.size >= data.docs.size || it.pick.rank <= 3 }
+    val pauses = data.docs.filter { prefs.getLong("later:${it.id}", 0) > now }
+    if (enabled && next != null) {
+        val pick = next.pick
+        val file = data.docs.first { it.id == pick.doc }
+        val mode = when (pick.action) {
+            Action.READ -> "读一页"
+            Action.RECALL -> "回忆"
+            Action.EXPLAIN -> "动笔解释"
+            Action.RESUME -> "继续上次练习"
+        }
+        Panel("${data.courseName(file.course)}    /    $mode · $minutes 分钟", true) {
+            Text(next.title, style = MaterialTheme.typography.headlineSmall)
+            if (next.text.isNotBlank()) Text(next.text, maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            Text("${file.name} · 第 ${pick.page} 页", style = MaterialTheme.typography.bodySmall)
+            Text((if (custom == 0) window.clue + "。 " else "") + pick.why, style = MaterialTheme.typography.bodyMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilledTonalButton(onClick = { open(next.doc, next.page, next.action) }) {
-                    Text(if (next.action == Action.RESUME) "接着学" else "开始学习")
+                FilledTonalButton(onClick = { open(pick.doc, pick.page, pick.action) }) {
+                    Text(when (pick.action) {
+                        Action.READ -> "直接看第 ${pick.page} 页"
+                        Action.RESUME -> "接着学"
+                        else -> "现在开始"
+                    })
                 }
                 if (picks.size > 1) TextButton(onClick = { index++ }) {
                     Text("换一个", color = MaterialTheme.colorScheme.onPrimary)
                 }
             }
-        } else FilledTonalButton(onClick = { open(current.id, 0, null) }) { Text("打开当前课件") }
-    }
-    if (enabled) {
-        Panel("现在有多久？") {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (m in listOf(3, 5, 15)) FilterChip(minutes == m, { minutes = m }, { Text("$m 分钟") })
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("方便动笔", Modifier.padding(top = 12.dp))
-                Switch(paper, { paper = it })
-            }
-            Text(when {
-                next.action == Action.RESUME -> "优先接回未完成的回答，原题和草稿都在。"
-                next.action == Action.READ -> "先通读课件，找出你想弄懂的一个要点。"
-                minutes == 15 && paper -> "尝试推导、解释，再举个例子。"
-                else -> "用自己的话复述一个要点，无需纸笔。"
-            }, style = MaterialTheme.typography.bodySmall)
         }
+        Row {
+            if (pick.action != Action.RESUME) TextButton(onClick = { step = 1 }) { Text("换个学习方式") }
+            TextButton(onClick = {
+                prefs.edit().putLong("later:${file.id}", now + 30 * 60_000L).apply()
+                index = 0
+                refresh++
+            }) { Text("这份稍后看") }
+        }
+    } else Panel(if (!enabled) "手动学习" else if (topics.size < data.docs.size) "正在挑选正文页" else "暂时没有合适的推荐", true) {
+        Text(if (!enabled) "你可以在「我的」重新开启建议。"
+            else if (topics.size < data.docs.size) "已查看 ${topics.size} / ${data.docs.size} 份资料，可先自由浏览。"
+            else "可以从资料里选一页，或在计划中添加作业。")
+        FilledTonalButton(onClick = { navigate(1) }) { Text("浏览资料") }
     }
-    Panel("近期作业 · ${work.size} 项待交") {
-        for (w in work.take(3)) Text("${w.deadline.pretty()}  ·  ${w.title}" + if (w.deadline < now) "  已逾期" else "")
+    if (pauses.isNotEmpty()) TextButton(onClick = {
+        val edit = prefs.edit()
+        pauses.forEach { edit.remove("later:${it.id}") }
+        edit.apply()
+        refresh++
+    }) { Text("已暂缓 ${pauses.size} 份资料 30 分钟 · 撤销") }
+    if (step != 0) AlertDialog(onDismissRequest = { step = 0 },
+        title = { Text(if (step == 1) "现在能学多久？" else "现在方便动笔吗？") },
+        text = {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (step == 1) {
+                    for (m in listOf(3, 5, 15)) OutlinedButton(onClick = {
+                        if (m == 15) step = 2 else { custom = m; paper = false; step = 0 }
+                    }, modifier = Modifier.fillMaxWidth()) { Text("$m 分钟") }
+                } else {
+                    for (canWrite in listOf(true, false)) OutlinedButton(onClick = {
+                        custom = 15
+                        paper = canWrite
+                        step = 0
+                    }, modifier = Modifier.fillMaxWidth()) { Text(if (canWrite) "方便，试着推导" else "不方便，用手机学") }
+                }
+            }
+        }, confirmButton = { TextButton(onClick = { step = if (step == 2) 1 else 0 }) {
+            Text(if (step == 2) "上一步" else "取消")
+        } })
+    Panel("今日安排") {
+        Text("已练 $finished 次    ·    待复习 $pending 页    ·    待交 ${work.size} 项")
+        for (w in work.take(2)) Text("${w.deadline.pretty()}  ·  ${w.title}" + if (w.deadline < now) "  已逾期" else "")
         TextButton(onClick = { navigate(2) }) { Text("查看计划与课表  →") }
     }
-    var done by remember(today) { mutableStateOf(prefs.getString("day${current.course}", "") == today.toString()) }
-    Panel(data.courseName(current.course)) {
-        Text("手动打卡独立于练习和作业。")
-        OutlinedButton(onClick = {
-            done = !done
-            prefs.edit().putString("day${current.course}", if (done) today.toString() else "").apply()
-        }) { Text(if (done) "已打卡 · 撤销" else "今日打卡") }
+    val drafts = data.docs.filter { prefs.getInt("draftPage${it.id}", 0) > 0 }
+    if (drafts.isNotEmpty()) Panel("保留的草稿") {
+        drafts.forEach { doc -> TextButton(onClick = { open(doc.id, 0, Action.RESUME) }) {
+            Text("${data.label(doc.id)} · 第 ${prefs.getInt("draftPage${doc.id}", 0)} 页")
+        } }
     }
+    var done by remember(today) { mutableStateOf(prefs.getString("day${current.course}", "") == today.toString()) }
+    TextButton(onClick = {
+        done = !done
+        prefs.edit().putString("day${current.course}", if (done) today.toString() else "").apply()
+    }) { Text(data.courseName(current.course) + if (done) " · 撤销打卡" else " · 手动打卡") }
 }
 
 @Composable
-internal fun LibraryPanel(data: Library, model: LibraryModel, open: (String, Int) -> Unit, add: () -> Unit) {
+internal fun LibraryPanel(data: Library, model: LibraryModel, open: (String, Int) -> Unit, add: () -> Unit, home: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     var removing by remember { mutableStateOf<Material?>(null) }
     var entire by remember { mutableStateOf(false) }
-    Button(onClick = add) { Text("＋ 添加课程或资料") }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(onClick = add) { Text("添加一份") }
+        FolderImport(data, model, home)
+    }
+    Text("${data.courses.size} 门课 · ${data.docs.size} 份资料", style = MaterialTheme.typography.labelLarge)
     if (data.docs.isEmpty()) return
     OutlinedTextField(query, { query = it.take(80) }, label = { Text("查课程、资料、笔记或 PDF 原文") },
         singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -97,7 +147,12 @@ internal fun LibraryPanel(data: Library, model: LibraryModel, open: (String, Int
         val docs = data.docs.filter { it.course == course.id }
         val matches = docs.filter { data.label(it.id).contains(term, true) }
         if (matches.isEmpty()) continue
-        Panel(course.name) {
+        var expanded by remember(course.id) { mutableStateOf(false) }
+        Panel("${course.name}    ·    ${matches.size} 份") {
+            if (matches.size > 1 && term.isBlank()) TextButton(onClick = { expanded = !expanded }) {
+                Text(if (expanded) "收起" else "查看课件 ›")
+            }
+            if (matches.size > 1 && !expanded && term.isBlank()) return@Panel
             for (doc in matches) {
                 Text(doc.name, style = MaterialTheme.typography.titleMedium)
                 Row {

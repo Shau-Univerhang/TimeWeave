@@ -132,6 +132,17 @@ internal fun PageRecall(doc: Material, data: Library, model: LibraryModel, today
         OutlinePreview(id, uri, initialPage = target) { page, count, text ->
             key(page) {
                 val last = reviews.find { it.page == page }
+                if (target == page && action == Action.READ && last == null) {
+                    FilledTonalButton(onClick = {
+                        val day = LocalDate.now().toEpochDay()
+                        val read = if (prefs.getLong("readDay:$id", -1) == day)
+                            prefs.getStringSet("readPages:$id", null).orEmpty() else emptySet()
+                        prefs.edit().putLong("readDay:$id", day)
+                            .putStringSet("readPages:$id", read + page.toString()).apply()
+                        home()
+                    }) { Text("今天读过了，看看下一条") }
+                    Text("仅记录阅读，不影响作业和掌握度。", style = MaterialTheme.typography.bodySmall)
+                }
                 if (target == page && action == Action.RECALL) {
                     LaunchedEffect(id, page) {
                         if (last != null) repeatPage(last)
